@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101114" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sleep Shift" />
+  <meta name="description" content="A private, adaptive sleep schedule tracker." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <title>Sleep Shift</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d0e11;
+      --panel: rgba(255,255,255,.065);
+      --panel-strong: rgba(255,255,255,.10);
+      --text: #f6f7fb;
+      --muted: #a8acb8;
+      --line: rgba(255,255,255,.11);
+      --accent: #b7c7ff;
+      --accent-2: #dbc5ff;
+      --good: #9fe2bd;
+      --danger: #ffb0b0;
+      --shadow: 0 24px 70px rgba(0,0,0,.30);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(109,126,255,.18), transparent 31rem),
+        radial-gradient(circle at 100% 28%, rgba(180,115,255,.13), transparent 30rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+
+    .app {
+      width: min(100%, 720px);
+      margin: 0 auto;
+      padding: max(24px, env(safe-area-inset-top)) 18px calc(112px + env(safe-area-inset-bottom));
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 6px 2px 22px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 14px;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, rgba(183,199,255,.24), rgba(219,197,255,.12));
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 1px rgba(255,255,255,.12);
+      font-size: 22px;
+    }
+    h1 { font-size: 20px; margin: 0; letter-spacing: -.03em; }
+    .subtitle { color: var(--muted); font-size: 12px; margin-top: 3px; }
+
+    .icon-btn, .quiet-btn, .primary-btn, .action-btn {
+      border: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .icon-btn {
+      width: 42px; height: 42px; border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      display: grid; place-items: center;
+      font-size: 19px;
+    }
+    .icon-btn:active, .action-btn:active, .primary-btn:active, .quiet-btn:active { transform: translateY(1px); }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 24px;
+      border-radius: 30px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: linear-gradient(145deg, rgba(183,199,255,.16), rgba(219,197,255,.06) 58%, rgba(255,255,255,.045));
+      box-shadow: var(--shadow);
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 220px; height: 220px;
+      border-radius: 50%;
+      right: -85px; top: -110px;
+      background: rgba(183,199,255,.13);
+      filter: blur(4px);
+    }
+    .eyebrow { color: var(--muted); text-transform: uppercase; letter-spacing: .14em; font-size: 10px; font-weight: 700; }
+    .next-title { font-size: clamp(34px, 9vw, 56px); letter-spacing: -.06em; margin: 12px 0 4px; line-height: .98; }
+    .next-copy { color: var(--muted); font-size: 14px; }
+    .goal-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-top: 22px;
+    }
+    .mini-card {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(0,0,0,.15);
+      border: 1px solid rgba(255,255,255,.09);
+    }
+    .mini-label { color: var(--muted); font-size: 11px; }
+    .mini-value { margin-top: 5px; font-size: 20px; font-weight: 700; letter-spacing: -.03em; }
+    .mini-note { color: var(--muted); font-size: 11px; margin-top: 3px; }
+
+    .section { margin-top: 20px; }
+    .section-head { display: flex; justify-content: space-between; align-items: end; margin: 0 3px 10px; }
+    .section-title { font-size: 15px; margin: 0; letter-spacing: -.02em; }
+    .section-note { color: var(--muted); font-size: 11px; }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .manual-row { margin-top: 9px; }
+    .wide-action { width: 100%; text-align: center; min-height: 43px; }
+    .action-btn {
+      min-height: 92px;
+      padding: 16px;
+      text-align: left;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .action-icon { font-size: 24px; }
+    .action-title { font-weight: 750; margin-top: 12px; }
+    .action-note { color: var(--muted); font-size: 11px; margin-top: 4px; }
+
+    .panel {
+      border-radius: var(--radius);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .metric { padding: 18px 12px; text-align: center; }
+    .metric + .metric { border-left: 1px solid var(--line); }
+    .metric-value { font-size: 22px; font-weight: 780; letter-spacing: -.04em; }
+    .metric-label { color: var(--muted); font-size: 10px; margin-top: 5px; }
+
+    .week-list { padding: 8px 14px; }
+    .night-row {
+      display: grid;
+      grid-template-columns: 48px 1fr 58px;
+      gap: 10px;
+      align-items: center;
+      min-height: 50px;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .night-row:last-child { border-bottom: 0; }
+    .night-day { font-size: 12px; color: var(--muted); }
+    .night-track { height: 8px; border-radius: 99px; background: rgba(255,255,255,.075); overflow: hidden; }
+    .night-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2)); min-width: 3px; }
+    .night-duration { text-align: right; font-size: 12px; font-weight: 650; }
+    .empty { padding: 26px 20px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.55; }
+
+    .reminder-card { padding: 18px; display: flex; gap: 14px; align-items: flex-start; }
+    .reminder-icon {
+      width: 42px; height: 42px; flex: 0 0 42px;
+      border-radius: 14px; background: rgba(183,199,255,.12);
+      display: grid; place-items: center;
+    }
+    .reminder-body { flex: 1; }
+    .reminder-title { font-size: 14px; font-weight: 720; }
+    .reminder-copy { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 5px; }
+    .button-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .primary-btn, .quiet-btn {
+      padding: 10px 13px;
+      border-radius: 13px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .primary-btn { background: var(--text); color: #111216; }
+    .quiet-btn { background: rgba(255,255,255,.075); border: 1px solid var(--line); }
+    .danger { color: var(--danger); }
+
+    dialog {
+      width: min(calc(100% - 24px), 660px);
+      max-height: min(86vh, 760px);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 28px;
+      padding: 0;
+      color: var(--text);
+      background: #15161a;
+      box-shadow: 0 30px 100px rgba(0,0,0,.55);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.63); backdrop-filter: blur(6px); }
+    .modal-head {
+      position: sticky; top: 0; z-index: 2;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px;
+      background: rgba(21,22,26,.94);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+    .modal-title { font-size: 18px; font-weight: 780; }
+    .modal-content { padding: 20px; }
+    .field { margin-bottom: 18px; }
+    .field label { display: block; color: var(--muted); font-size: 11px; margin-bottom: 7px; }
+    .field input, .field select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border-radius: 15px;
+      padding: 13px 14px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: rgba(183,199,255,.60); }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .help { font-size: 11px; color: var(--muted); line-height: 1.45; margin-top: 7px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+    .modal-actions button { min-height: 48px; }
+
+    .toast {
+      position: fixed;
+      left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 120px);
+      width: min(calc(100% - 36px), 520px);
+      padding: 13px 15px;
+      border-radius: 15px;
+      background: rgba(246,247,251,.96);
+      color: #111216;
+      font-size: 13px;
+      font-weight: 650;
+      box-shadow: 0 20px 70px rgba(0,0,0,.45);
+      opacity: 0;
+      transition: .24s ease;
+      z-index: 10;
+    }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    .footer-note { text-align: center; color: #717681; font-size: 10px; line-height: 1.5; margin: 18px 30px 0; }
+
+    @media (max-width: 430px) {
+      .hero { padding: 21px; }
+      .metric-value { font-size: 19px; }
+      .field-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">◒</div>
+        <div>
+          <h1>Sleep Shift</h1>
+          <div class="subtitle" id="todayLabel">Your adaptive sleep plan</div>
+        </div>
+      </div>
+      <button class="icon-btn" id="settingsBtn" aria-label="Open settings">⚙︎</button>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow" id="nextEyebrow">Next checkpoint</div>
+      <div class="next-title" id="nextTitle">11:00 PM</div>
+      <div class="next-copy" id="nextCopy">Wind down in 45 minutes</div>
+      <div class="goal-row">
+        <div class="mini-card">
+          <div class="mini-label">Tonight’s bedtime</div>
+          <div class="mini-value" id="adaptiveBed">11:00 PM</div>
+          <div class="mini-note" id="bedShiftNote">On target</div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-label">Tomorrow’s wake-up</div>
+          <div class="mini-value" id="adaptiveWake">7:00 AM</div>
+          <div class="mini-note" id="wakeShiftNote">8h planned</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">Log today</h2>
+        <div class="section-note">Tap at the actual time</div>
+      </div>
+      <div class="actions">
+        <button class="action-btn" id="sleepBtn">
+          <div class="action-icon">☾</div>
+          <div class="action-title">Going to sleep</div>
+          <div class="action-note" id="sleepLogNote">No bedtime logged</div>
+        </button>
+        <button class="action-btn" id="wakeBtn">
+          <div class="action-icon">☀︎</div>
+          <div class="action-title">I’m awake</div>
+          <div class="action-note" id="wakeLogNote">No wake-up logged</div>
+        </button>
+      </div>
+      <div class="manual-row">
+        <button class="quiet-btn wide-action" id="manualBtn">Add or correct a past night</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">Progress</h2>
+        <div class="section-note">Last 7 completed nights</div>
+      </div>
+      <div class="panel">
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="metric-value" id="avgSleep">—</div>
+            <div class="metric-label">AVG SLEEP</div>
+          </div>
+          <div class="metric">
+            <div class="metric-value" id="consistency">—</div>
+            <div class="metric-label">CONSISTENCY</div>
+          </div>
+          <div class="metric">
+            <div class="metric-value" id="streak">0</div>
+            <div class="metric-label">ON-TARGET STREAK</div>
+          </div>
+        </div>
+        <div class="week-list" id="weekList"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">Reminders</h2>
+        <div class="section-note" id="reminderStatus">Not enabled</div>
+      </div>
+      <div class="panel reminder-card">
+        <div class="reminder-icon">◷</div>
+        <div class="reminder-body">
+          <div class="reminder-title">Prepare for sleep</div>
+          <div class="reminder-copy" id="reminderCopy">Get a reminder before your adaptive bedtime. Calendar alerts are most reliable on iPhone.</div>
+          <div class="button-row">
+            <button class="primary-btn" id="notifyBtn">Enable browser reminder</button>
+            <button class="quiet-btn" id="calendarBtn">Add Calendar reminder</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">Data</h2>
+        <div class="section-note">Stored only on this device</div>
+      </div>
+      <div class="panel reminder-card">
+        <div class="reminder-icon">↕</div>
+        <div class="reminder-body">
+          <div class="reminder-title">Backup or move your history</div>
+          <div class="reminder-copy">Export a JSON backup, or import one after moving to another phone.</div>
+          <div class="button-row">
+            <button class="quiet-btn" id="exportBtn">Export</button>
+            <button class="quiet-btn" id="importBtn">Import</button>
+            <button class="quiet-btn danger" id="clearBtn">Clear history</button>
+          </div>
+          <input type="file" id="importFile" accept="application/json" hidden />
+        </div>
+      </div>
+    </section>
+
+    <p class="footer-note">Sleep Shift is a planning tool, not medical advice. Your browser may pause web notifications when the app is closed.</p>
+  </main>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <div class="modal-head">
+        <div class="modal-title">Sleep goals</div>
+        <button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="Close settings">×</button>
+      </div>
+      <div class="modal-content">
+        <div class="field-row">
+          <div class="field">
+            <label for="goalBed">Goal bedtime</label>
+            <input id="goalBed" name="goalBed" type="time" required />
+          </div>
+          <div class="field">
+            <label for="goalWake">Goal wake-up</label>
+            <input id="goalWake" name="goalWake" type="time" required />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="reminderLead">Wind-down reminder</label>
+            <select id="reminderLead" name="reminderLead">
+              <option value="15">15 minutes before</option>
+              <option value="30">30 minutes before</option>
+              <option value="45">45 minutes before</option>
+              <option value="60">1 hour before</option>
+              <option value="90">1.5 hours before</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="shiftPace">Adjustment speed</label>
+            <select id="shiftPace" name="shiftPace">
+              <option value="10">10 min per day</option>
+              <option value="15">15 min per day</option>
+              <option value="20">20 min per day</option>
+              <option value="30">30 min per day</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="tolerance">Count a night as on target when within</label>
+          <select id="tolerance" name="tolerance">
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="45">45 minutes</option>
+            <option value="60">1 hour</option>
+          </select>
+          <div class="help">The adaptive plan uses your recent actual times and moves them toward your goal by the selected daily step.</div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="quiet-btn" id="cancelSettingsBtn" type="button">Cancel</button>
+          <button class="primary-btn" id="saveSettingsBtn" value="default">Save changes</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+
+  <dialog id="manualDialog">
+    <form id="manualForm">
+      <div class="modal-head">
+        <div class="modal-title">Add a past night</div>
+        <button class="icon-btn" id="closeManualBtn" type="button" aria-label="Close manual entry">×</button>
+      </div>
+      <div class="modal-content">
+        <div class="field">
+          <label for="manualSleep">Went to sleep</label>
+          <input id="manualSleep" type="datetime-local" required />
+        </div>
+        <div class="field">
+          <label for="manualWake">Woke up</label>
+          <input id="manualWake" type="datetime-local" required />
+          <div class="help">Saving a past night adds one sleep event and one wake event. You can clear the full history from the Data section.</div>
+        </div>
+        <div class="modal-actions">
+          <button class="quiet-btn" id="cancelManualBtn" type="button">Cancel</button>
+          <button class="primary-btn" type="submit">Save night</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'sleepShift.v1';
+    const defaults = {
+      settings: {
+        goalBed: '23:00',
+        goalWake: '07:00',
+        reminderLead: 45,
+        shiftPace: 15,
+        tolerance: 30,
+        notificationsEnabled: false
+      },
+      events: []
+    };
+
+    let data = loadData();
+    let reminderTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      todayLabel: $('todayLabel'), nextEyebrow: $('nextEyebrow'), nextTitle: $('nextTitle'), nextCopy: $('nextCopy'),
+      adaptiveBed: $('adaptiveBed'), adaptiveWake: $('adaptiveWake'), bedShiftNote: $('bedShiftNote'), wakeShiftNote: $('wakeShiftNote'),
+      sleepBtn: $('sleepBtn'), wakeBtn: $('wakeBtn'), manualBtn: $('manualBtn'), sleepLogNote: $('sleepLogNote'), wakeLogNote: $('wakeLogNote'),
+      avgSleep: $('avgSleep'), consistency: $('consistency'), streak: $('streak'), weekList: $('weekList'),
+      reminderStatus: $('reminderStatus'), reminderCopy: $('reminderCopy'), notifyBtn: $('notifyBtn'), calendarBtn: $('calendarBtn'),
+      settingsBtn: $('settingsBtn'), settingsDialog: $('settingsDialog'), settingsForm: $('settingsForm'),
+      closeSettingsBtn: $('closeSettingsBtn'), cancelSettingsBtn: $('cancelSettingsBtn'),
+      manualDialog: $('manualDialog'), manualForm: $('manualForm'), manualSleep: $('manualSleep'), manualWake: $('manualWake'),
+      closeManualBtn: $('closeManualBtn'), cancelManualBtn: $('cancelManualBtn'),
+      goalBed: $('goalBed'), goalWake: $('goalWake'), reminderLead: $('reminderLead'), shiftPace: $('shiftPace'), tolerance: $('tolerance'),
+      exportBtn: $('exportBtn'), importBtn: $('importBtn'), importFile: $('importFile'), clearBtn: $('clearBtn'), toast: $('toast')
+    };
+
+    function loadData() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!parsed) return structuredClone(defaults);
+        return {
+          settings: { ...defaults.settings, ...(parsed.settings || {}) },
+          events: Array.isArray(parsed.events) ? parsed.events : []
+        };
+      } catch {
+        return structuredClone(defaults);
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function minutesFromTime(value) {
+      const [h, m] = value.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function normalizeMinutes(value) {
+      return ((value % 1440) + 1440) % 1440;
+    }
+
+    function signedCircularDiff(from, to) {
+      let diff = normalizeMinutes(to) - normalizeMinutes(from);
+      if (diff > 720) diff -= 1440;
+      if (diff < -720) diff += 1440;
+      return diff;
+    }
+
+    function circularAverage(values) {
+      if (!values.length) return null;
+      const points = values.map(v => {
+        const angle = (normalizeMinutes(v) / 1440) * Math.PI * 2;
+        return { x: Math.cos(angle), y: Math.sin(angle) };
+      });
+      const x = points.reduce((s, p) => s + p.x, 0) / points.length;
+      const y = points.reduce((s, p) => s + p.y, 0) / points.length;
+      let angle = Math.atan2(y, x);
+      if (angle < 0) angle += Math.PI * 2;
+      return Math.round((angle / (Math.PI * 2)) * 1440) % 1440;
+    }
+
+    function formatTime(minutes) {
+      const d = new Date();
+      d.setHours(Math.floor(normalizeMinutes(minutes) / 60), normalizeMinutes(minutes) % 60, 0, 0);
+      return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(d);
+    }
+
+    function formatDuration(minutes) {
+      if (!Number.isFinite(minutes)) return '—';
+      const h = Math.floor(minutes / 60);
+      const m = Math.round(minutes % 60);
+      return m ? `${h}h ${m}m` : `${h}h`;
+    }
+
+    function dayKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getRecentEvents(type, count = 5) {
+      return data.events
+        .filter(e => e.type === type && Number.isFinite(e.timestamp))
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, count);
+    }
+
+    function minuteOfDay(timestamp) {
+      const d = new Date(timestamp);
+      return d.getHours() * 60 + d.getMinutes();
+    }
+
+    function getAdaptivePlan() {
+      const settings = data.settings;
+      const goalBed = minutesFromTime(settings.goalBed);
+      const goalWake = minutesFromTime(settings.goalWake);
+      const recentBeds = getRecentEvents('sleep', 5).map(e => minuteOfDay(e.timestamp));
+      const recentWakes = getRecentEvents('wake', 5).map(e => minuteOfDay(e.timestamp));
+      const baseBed = circularAverage(recentBeds) ?? goalBed;
+      const baseWake = circularAverage(recentWakes) ?? goalWake;
+      const pace = Number(settings.shiftPace);
+      const bedDiff = signedCircularDiff(baseBed, goalBed);
+      const wakeDiff = signedCircularDiff(baseWake, goalWake);
+      const bedStep = Math.max(-pace, Math.min(pace, bedDiff));
+      const wakeStep = Math.max(-pace, Math.min(pace, wakeDiff));
+      return {
+        goalBed, goalWake,
+        baseBed, baseWake,
+        adaptiveBed: normalizeMinutes(baseBed + bedStep),
+        adaptiveWake: normalizeMinutes(baseWake + wakeStep),
+        bedStep, wakeStep,
+        plannedSleep: normalizeMinutes((baseWake + wakeStep) - (baseBed + bedStep))
+      };
+    }
+
+    function targetDateForMinute(minute, kind = 'future') {
+      const now = new Date();
+      const target = new Date(now);
+      target.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
+      if (kind === 'future' && target <= now) target.setDate(target.getDate() + 1);
+      return target;
+    }
+
+    function getNextCheckpoint(plan) {
+      const lead = Number(data.settings.reminderLead);
+      const reminderMinute = normalizeMinutes(plan.adaptiveBed - lead);
+      const reminderDate = targetDateForMinute(reminderMinute);
+      const bedDate = targetDateForMinute(plan.adaptiveBed);
+      const wakeDate = targetDateForMinute(plan.adaptiveWake);
+      const options = [
+        { type: 'wind-down', date: reminderDate, time: reminderMinute, label: 'Wind-down reminder' },
+        { type: 'bed', date: bedDate, time: plan.adaptiveBed, label: 'Bedtime' },
+        { type: 'wake', date: wakeDate, time: plan.adaptiveWake, label: 'Wake-up' }
+      ].sort((a, b) => a.date - b.date);
+      return options[0];
+    }
+
+    function describeStep(step, kind) {
+      if (Math.abs(step) < 1) return 'On target';
+      const direction = step < 0 ? 'earlier' : 'later';
+      return `${Math.abs(step)} min ${direction} than recent ${kind}`;
+    }
+
+    function getCompletedNights() {
+      const events = [...data.events].sort((a, b) => a.timestamp - b.timestamp);
+      const nights = [];
+      let pendingSleep = null;
+      for (const event of events) {
+        if (event.type === 'sleep') {
+          pendingSleep = event;
+        } else if (event.type === 'wake' && pendingSleep && event.timestamp > pendingSleep.timestamp) {
+          const duration = (event.timestamp - pendingSleep.timestamp) / 60000;
+          if (duration >= 120 && duration <= 1080) {
+            nights.push({ sleep: pendingSleep, wake: event, duration });
+          }
+          pendingSleep = null;
+        }
+      }
+      return nights.sort((a, b) => b.wake.timestamp - a.wake.timestamp);
+    }
+
+    function getTodayEvent(type) {
+      const today = dayKey();
+      return data.events
+        .filter(e => e.type === type && dayKey(new Date(e.timestamp)) === today)
+        .sort((a, b) => b.timestamp - a.timestamp)[0];
+    }
+
+    function render() {
+      const now = new Date();
+      const plan = getAdaptivePlan();
+      const checkpoint = getNextCheckpoint(plan);
+      const diffMin = Math.max(0, Math.round((checkpoint.date - now) / 60000));
+      els.todayLabel.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric' }).format(now);
+      els.nextEyebrow.textContent = checkpoint.label;
+      els.nextTitle.textContent = formatTime(checkpoint.time);
+      if (checkpoint.type === 'wind-down') {
+        els.nextCopy.textContent = diffMin < 1 ? 'Start preparing for sleep now' : `In ${formatDuration(diffMin)}`;
+      } else if (checkpoint.type === 'bed') {
+        els.nextCopy.textContent = diffMin < 1 ? 'Your adaptive bedtime is now' : `In ${formatDuration(diffMin)}`;
+      } else {
+        els.nextCopy.textContent = diffMin < 1 ? 'Time to get up' : `In ${formatDuration(diffMin)}`;
+      }
+
+      els.adaptiveBed.textContent = formatTime(plan.adaptiveBed);
+      els.adaptiveWake.textContent = formatTime(plan.adaptiveWake);
+      els.bedShiftNote.textContent = describeStep(plan.bedStep, 'bedtime');
+      els.wakeShiftNote.textContent = `${formatDuration(plan.plannedSleep)} planned`;
+
+      const sleepToday = getTodayEvent('sleep');
+      const wakeToday = getTodayEvent('wake');
+      els.sleepLogNote.textContent = sleepToday ? `Logged ${formatTime(minuteOfDay(sleepToday.timestamp))}` : 'No bedtime logged';
+      els.wakeLogNote.textContent = wakeToday ? `Logged ${formatTime(minuteOfDay(wakeToday.timestamp))}` : 'No wake-up logged';
+
+      renderProgress(plan);
+      renderReminder(plan);
+      scheduleReminder(plan);
+    }
+
+    function renderProgress(plan) {
+      const nights = getCompletedNights().slice(0, 7);
+      if (!nights.length) {
+        els.avgSleep.textContent = '—';
+        els.consistency.textContent = '—';
+        els.streak.textContent = '0';
+        els.weekList.innerHTML = '<div class="empty">Log a bedtime and the following wake-up to start building your history.</div>';
+        return;
+      }
+
+      const avgDuration = nights.reduce((s, n) => s + n.duration, 0) / nights.length;
+      els.avgSleep.textContent = formatDuration(avgDuration);
+
+      const deviations = nights.map(n => Math.abs(signedCircularDiff(minuteOfDay(n.sleep.timestamp), plan.goalBed)));
+      const avgDev = deviations.reduce((s, n) => s + n, 0) / deviations.length;
+      const score = Math.max(0, Math.round(100 - (avgDev / 120) * 100));
+      els.consistency.textContent = `${score}%`;
+
+      let streak = 0;
+      const tolerance = Number(data.settings.tolerance);
+      for (const night of nights) {
+        const bedOk = Math.abs(signedCircularDiff(minuteOfDay(night.sleep.timestamp), plan.goalBed)) <= tolerance;
+        const wakeOk = Math.abs(signedCircularDiff(minuteOfDay(night.wake.timestamp), plan.goalWake)) <= tolerance;
+        if (bedOk && wakeOk) streak += 1; else break;
+      }
+      els.streak.textContent = String(streak);
+
+      els.weekList.innerHTML = nights.map(night => {
+        const wakeDate = new Date(night.wake.timestamp);
+        const day = new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(wakeDate);
+        const width = Math.max(5, Math.min(100, (night.duration / 600) * 100));
+        return `
+          <div class="night-row">
+            <div class="night-day">${day}</div>
+            <div class="night-track" title="${formatTime(minuteOfDay(night.sleep.timestamp))}–${formatTime(minuteOfDay(night.wake.timestamp))}">
+              <div class="night-fill" style="width:${width}%"></div>
+            </div>
+            <div class="night-duration">${formatDuration(night.duration)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderReminder(plan) {
+      const lead = Number(data.settings.reminderLead);
+      const reminderTime = normalizeMinutes(plan.adaptiveBed - lead);
+      const permission = 'Notification' in window ? Notification.permission : 'unsupported';
+      const enabled = data.settings.notificationsEnabled && permission === 'granted';
+      els.reminderStatus.textContent = enabled ? `Browser: ${formatTime(reminderTime)}` : 'Not enabled';
+      els.notifyBtn.textContent = enabled ? 'Browser reminder enabled' : 'Enable browser reminder';
+      els.reminderCopy.textContent = `Wind down at ${formatTime(reminderTime)}, ${lead} minutes before your adaptive bedtime. Calendar alerts are most reliable on iPhone.`;
+    }
+
+    function logEvent(type) {
+      const now = Date.now();
+      data.events.push({ id: crypto.randomUUID ? crypto.randomUUID() : `${now}-${Math.random()}`, type, timestamp: now });
+      data.events = data.events.sort((a, b) => a.timestamp - b.timestamp).slice(-500);
+      saveData();
+      showToast(type === 'sleep' ? 'Bedtime logged. Good night.' : 'Wake-up logged. Your plan has updated.');
+      render();
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add('show');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+    }
+
+    function openSettings() {
+      const s = data.settings;
+      els.goalBed.value = s.goalBed;
+      els.goalWake.value = s.goalWake;
+      els.reminderLead.value = String(s.reminderLead);
+      els.shiftPace.value = String(s.shiftPace);
+      els.tolerance.value = String(s.tolerance);
+      els.settingsDialog.showModal();
+    }
+
+    function saveSettings(event) {
+      event.preventDefault();
+      data.settings.goalBed = els.goalBed.value;
+      data.settings.goalWake = els.goalWake.value;
+      data.settings.reminderLead = Number(els.reminderLead.value);
+      data.settings.shiftPace = Number(els.shiftPace.value);
+      data.settings.tolerance = Number(els.tolerance.value);
+      saveData();
+      els.settingsDialog.close();
+      render();
+      showToast('Goals updated.');
+    }
+
+
+    function toLocalInputValue(date) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function openManualEntry() {
+      const now = new Date();
+      const goalWake = minutesFromTime(data.settings.goalWake);
+      const wake = new Date(now);
+      wake.setHours(Math.floor(goalWake / 60), goalWake % 60, 0, 0);
+      if (wake > now) wake.setDate(wake.getDate() - 1);
+
+      const goalBed = minutesFromTime(data.settings.goalBed);
+      const sleep = new Date(wake);
+      sleep.setDate(sleep.getDate() - 1);
+      sleep.setHours(Math.floor(goalBed / 60), goalBed % 60, 0, 0);
+
+      els.manualSleep.value = toLocalInputValue(sleep);
+      els.manualWake.value = toLocalInputValue(wake);
+      els.manualDialog.showModal();
+    }
+
+    function saveManualEntry(event) {
+      event.preventDefault();
+      const sleep = new Date(els.manualSleep.value);
+      const wake = new Date(els.manualWake.value);
+      const duration = (wake - sleep) / 60000;
+      if (!Number.isFinite(sleep.getTime()) || !Number.isFinite(wake.getTime()) || duration < 120 || duration > 1080) {
+        showToast('Enter a wake-up 2–18 hours after bedtime.');
+        return;
+      }
+      const base = Date.now();
+      data.events.push(
+        { id: `${base}-sleep-${Math.random()}`, type: 'sleep', timestamp: sleep.getTime() },
+        { id: `${base}-wake-${Math.random()}`, type: 'wake', timestamp: wake.getTime() }
+      );
+      data.events = data.events.sort((a, b) => a.timestamp - b.timestamp).slice(-500);
+      saveData();
+      els.manualDialog.close();
+      render();
+      showToast('Past night saved.');
+    }
+
+    async function enableNotifications() {
+      if (!('Notification' in window)) {
+        showToast('This browser does not support web notifications. Use Calendar reminders instead.');
+        return;
+      }
+      try {
+        const permission = await Notification.requestPermission();
+        data.settings.notificationsEnabled = permission === 'granted';
+        saveData();
+        render();
+        if (permission === 'granted') {
+          showToast('Browser reminder enabled. Keep the installed app available for best results.');
+          showNotification('Sleep Shift', 'Reminder test: notifications are enabled.');
+        } else {
+          showToast('Notification permission was not granted.');
+        }
+      } catch {
+        showToast('Could not enable notifications. Try adding the app to your Home Screen first.');
+      }
+    }
+
+    function scheduleReminder(plan) {
+      clearTimeout(reminderTimer);
+      if (!data.settings.notificationsEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+      const lead = Number(data.settings.reminderLead);
+      const reminderMinute = normalizeMinutes(plan.adaptiveBed - lead);
+      const target = targetDateForMinute(reminderMinute);
+      const delay = target - Date.now();
+      if (delay > 0 && delay < 24 * 60 * 60 * 1000) {
+        reminderTimer = setTimeout(() => {
+          showNotification('Time to wind down', `Aim to be asleep by ${formatTime(plan.adaptiveBed)}.`);
+          setTimeout(() => scheduleReminder(getAdaptivePlan()), 60_000);
+        }, delay);
+      }
+    }
+
+    async function showNotification(title, body) {
+      try {
+        const registration = await navigator.serviceWorker?.ready;
+        if (registration?.showNotification) {
+          registration.showNotification(title, { body, icon: 'assets/icon-192.png', badge: 'assets/icon-192.png', tag: 'sleep-shift-reminder' });
+        } else {
+          new Notification(title, { body, icon: 'assets/icon-192.png' });
+        }
+      } catch {
+        // Ignore notification delivery failures.
+      }
+    }
+
+    function localDateParts(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      const ss = String(date.getSeconds()).padStart(2, '0');
+      return `${y}${m}${d}T${hh}${mm}${ss}`;
+    }
+
+    function escapeIcs(text) {
+      return text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+    }
+
+    function downloadCalendarReminder() {
+      const plan = getAdaptivePlan();
+      const lead = Number(data.settings.reminderLead);
+      const reminderMinute = normalizeMinutes(plan.adaptiveBed - lead);
+      const start = targetDateForMinute(reminderMinute);
+      const end = new Date(start.getTime() + 15 * 60_000);
+      const uid = `sleep-shift-${Date.now()}@local`;
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Sleep Shift//Adaptive Reminder//EN',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:${uid}`,
+        `DTSTAMP:${localDateParts(new Date())}`,
+        `DTSTART:${localDateParts(start)}`,
+        `DTEND:${localDateParts(end)}`,
+        'RRULE:FREQ=DAILY',
+        `SUMMARY:${escapeIcs('Prepare for sleep')}`,
+        `DESCRIPTION:${escapeIcs(`Start winding down. Current goal bedtime: ${formatTime(plan.goalBed)}; wake-up: ${formatTime(plan.goalWake)}.`)}`,
+        'BEGIN:VALARM',
+        'TRIGGER:PT0M',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:Prepare for sleep',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ];
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      downloadBlob(blob, 'sleep-shift-reminder.ics');
+      showToast('Calendar reminder created. Open the file and add the recurring event.');
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportData() {
+      const payload = { ...data, exportedAt: new Date().toISOString() };
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `sleep-shift-backup-${dayKey()}.json`);
+      showToast('Backup exported.');
+    }
+
+    function importData(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.settings || !Array.isArray(parsed.events)) throw new Error('Invalid file');
+          data = {
+            settings: { ...defaults.settings, ...parsed.settings },
+            events: parsed.events.filter(e => ['sleep', 'wake'].includes(e.type) && Number.isFinite(e.timestamp))
+          };
+          saveData();
+          render();
+          showToast('Backup imported.');
+        } catch {
+          showToast('That file is not a valid Sleep Shift backup.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearHistory() {
+      const confirmed = confirm('Delete all sleep and wake history on this device? Your settings will stay.');
+      if (!confirmed) return;
+      data.events = [];
+      saveData();
+      render();
+      showToast('History cleared.');
+    }
+
+    els.sleepBtn.addEventListener('click', () => logEvent('sleep'));
+    els.wakeBtn.addEventListener('click', () => logEvent('wake'));
+    els.settingsBtn.addEventListener('click', openSettings);
+    els.closeSettingsBtn.addEventListener('click', () => els.settingsDialog.close());
+    els.cancelSettingsBtn.addEventListener('click', () => els.settingsDialog.close());
+    els.settingsForm.addEventListener('submit', saveSettings);
+    els.manualBtn.addEventListener('click', openManualEntry);
+    els.closeManualBtn.addEventListener('click', () => els.manualDialog.close());
+    els.cancelManualBtn.addEventListener('click', () => els.manualDialog.close());
+    els.manualForm.addEventListener('submit', saveManualEntry);
+    els.notifyBtn.addEventListener('click', enableNotifications);
+    els.calendarBtn.addEventListener('click', downloadCalendarReminder);
+    els.exportBtn.addEventListener('click', exportData);
+    els.importBtn.addEventListener('click', () => els.importFile.click());
+    els.importFile.addEventListener('change', () => {
+      const [file] = els.importFile.files;
+      if (file) importData(file);
+      els.importFile.value = '';
+    });
+    els.clearBtn.addEventListener('click', clearHistory);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+
+    render();
+    setInterval(render, 60_000);
+  </script>
+</body>
+</html>
